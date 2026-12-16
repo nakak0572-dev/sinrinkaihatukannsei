@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fff1f6">
+<title>大吉チャレンジ！</title>
+<style>
+:root{--pink:#f28db2;--deep:#d9578b;--pale:#fff1f6;--ink:#594451;--gold:#e6ae45}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;color:var(--ink);background:linear-gradient(160deg,#fff8fb,#fff0f5 55%,#fff9e9);min-height:100vh}
+button{font:inherit;cursor:pointer}
+.app{width:min(100% - 28px,520px);margin:0 auto;padding:24px 0 42px}
+header{text-align:center;margin-bottom:18px}
+.tag{display:inline-block;background:#fff;border:1px solid #ffd4e3;color:var(--deep);border-radius:99px;padding:5px 13px;font-size:12px;letter-spacing:.08em}
+h1{font-size:clamp(29px,8vw,40px);margin:10px 0 4px;color:#d9578b;letter-spacing:.04em}
+.subtitle{font-size:13px;color:#987b89;margin:0}
+.card{background:#ffffffdf;border:1px solid #ffe0eb;border-radius:22px;padding:18px;margin:14px 0;box-shadow:0 8px 24px #c75e8710}
+.section-title{font-size:16px;font-weight:800;margin:0 0 12px}
+.fortune{text-align:center;background:linear-gradient(145deg,#fff,#fff2f7);border:2px solid #ffd8e6;position:relative;overflow:hidden}
+.fortune .label{font-size:12px;color:#a77d8e;letter-spacing:.15em}
+.fortune h2{font-size:32px;color:#d9578b;margin:8px 0}
+.fortune .message{font-size:14px;line-height:1.7;margin:0}
+.seal{font-size:34px;margin-bottom:2px}
+.primary{width:100%;border:0;border-radius:16px;padding:15px 18px;background:linear-gradient(90deg,#ef8db2,#e66e9c);color:white;font-weight:800;font-size:17px;box-shadow:0 5px 0 #ce5c89}
+.primary:active{transform:translateY(2px);box-shadow:0 3px 0 #ce5c89}
+.secondary{border:1px solid #f2b7cc;background:white;color:#c94f80;border-radius:12px;padding:10px 14px;font-weight:700}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.progress-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700}
+.track{height:13px;background:#ffe6ef;border-radius:99px;overflow:hidden;margin:10px 0 6px}
+.fill{height:100%;width:0;background:linear-gradient(90deg,#f6c66e,#ec83a9);border-radius:99px;transition:width .25s}
+.small{font-size:12px;color:#987b89}
+.goal-list{display:grid;gap:10px}
+.goal{display:flex;gap:12px;align-items:center;padding:13px;border:1px solid #f8dce6;background:#fffafd;border-radius:15px;transition:.2s}
+.goal.done{background:#fff2f6;border-color:#ee9fba}
+.goal input{width:21px;height:21px;accent-color:#e66e9c;flex:none}
+.goal-text{flex:1;font-size:14px;line-height:1.5}
+.points{font-size:12px;color:#c76b8d;font-weight:800;white-space:nowrap}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#fff8fb;border:1px solid #f9dce7;border-radius:15px;padding:13px;text-align:center}
+.stat strong{display:block;font-size:25px;color:#d9578b}
+.stat span{font-size:12px;color:#987b89}
+.note{font-size:12px;line-height:1.7;color:#987b89}
+.hidden{display:none!important}
+footer{text-align:center;font-size:11px;color:#b18e9d;padding-top:10px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#594451;color:#fff;padding:11px 17px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;z-index:5}
+#toast.show{opacity:1}
+.confetti{position:fixed;top:-20px;z-index:4;pointer-events:none;font-size:22px;animation:fall 2.5s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(500deg);opacity:0}}
+@media(min-width:520px){.app{padding-top:32px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header>
+  <span class="tag">🌸 TODAY'S CHALLENGE 🌸</span>
+  <h1>大吉チャレンジ！</h1>
+  <p class="subtitle">小さな目標をクリアして、自分の力で大吉をつかもう！</p>
+</header>
+
+<section class="card fortune" aria-live="polite">
+  <div class="seal">🎋</div>
+  <div class="label">TODAY'S FORTUNE</div>
+  <h2 id="fortuneTitle">今日の運勢は…？</h2>
+  <p class="message" id="fortuneMessage">ボタンを押して、今日の運勢と3つの目標を引いてみよう！</p>
+</section>
+
+<button class="primary" id="drawButton">🌸 おみくじを引く 🌸</button>
+
+<section class="card hidden" id="challenge">
+  <h3 class="section-title">✨ 大吉になるための3つの目標</h3>
+  <div class="goal-list" id="goalList"></div>
+  <p class="note">目標を達成したらチェック！1つ達成するごとに10ポイントもらえるよ。</p>
+</section>
+
+<section class="card">
+  <h3 class="section-title">🌟 大吉メーター</h3>
+  <div class="progress-head"><span>大吉まであと少し！</span><span id="progressText">0 / 30 pt</span></div>
+  <div class="track" role="progressbar" aria-label="大吉チャレンジの進み具合" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0" id="progressBar"><div class="fill" id="progressFill"></div></div>
+  <p class="small" id="progressMessage">目標を達成して30ポイントを集めよう！</p>
+</section>
+
+<section class="card">
+  <h3 class="section-title">📖 今日の記録</h3>
+  <div class="stats">
+    <div class="stat"><strong id="todayPoints">0</strong><span>今日のポイント</span></div>
+    <div class="stat"><strong id="totalPoints">0</strong><span>これまでの合計ポイント</span></div>
+  </div>
+  <div class="actions">
+    <button class="secondary" id="resetToday">今日の記録をリセット</button>
+    <button class="secondary" id="resetAll">すべての記録を消す</button>
+  </div>
+</section>
+<footer>毎日の小さな一歩が、今日の大吉につながるよ 🌷</footer>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+(() => {
+  const KEY = "daikichiChallenge_v1";
+  const fortunes = [
+    ["大吉","最高のスタート！いつもより少し勇気を出すと、うれしい発見がありそう。"],
+    ["中吉","いい流れがやってきそう。あせらず一つずつ進めてみよう。"],
+    ["小吉","小さな幸せを見つけられる日。身近な人へのひとことを大切に。"],
+    ["吉","いつもの努力が力になる日。自分のペースで進めば大丈夫。"],
+    ["末吉","これから運気が上がる予感！まずは簡単なことから始めよう。"]
+  ];
+  const goalPool = [
+    "家族や友達に「ありがとう」と伝える",
+    "机や身の回りを5分だけ片づける",
+    "いつもより少し早めに準備をする",
+    "誰かのいいところを一つ見つけて伝える",
+    "水分補給を忘れずにする",
+    "後回しにしていたことを一つ終わらせる",
+    "使ったものを元の場所に戻す",
+    "新しいことを一つ調べてみる",
+    "笑顔であいさつをする",
+    "今日できたことを一つ振り返る",
+    "身近な人のお手伝いを一つする",
+    "本や教科書を10分読んでみる",
+    "明日の持ち物を確認する",
+    "好きな音楽を聴いて気分転換する",
+    "外の景色を見てひと息つく",
+    "自分の頑張りを一つほめる",
+    "靴をそろえる",
+    "気になっていた場所を少し掃除する"
+  ];
+
+  const $ = id => document.getElementById(id);
+  let state = load();
+  let toastTimer;
+
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY));
+      if (saved && Number.isFinite(saved.totalPoints)) return {
+        totalPoints: Math.max(0, saved.totalPoints),
+        todayPoints: Math.max(0, saved.todayPoints || 0),
+        goals: Array.isArray(saved.goals) ? saved.goals : [],
+        fortune: Array.isArray(saved.fortune) ? saved.fortune : null,
+        hasDrawn: !!saved.hasDrawn,
+        rankedUp: !!saved.rankedUp
+      };
+    } catch(e) {}
+    return {totalPoints:0,todayPoints:0,goals:[],fortune:null,hasDrawn:false,rankedUp:false};
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {}
+  }
+  function shuffle(list) {
+    const a = [...list];
+    for (let i=a.length-1;i>0;i--) {
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]]=[a[j],a[i]];
+    }
+    return a;
+  }
+  function showToast(message) {
+    $("toast").textContent = message;
+    $("toast").classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>$("toast").classList.remove("show"),2200);
+  }
+  function draw() {
+    state.fortune = fortunes[Math.floor(Math.random()*fortunes.length)];
+    state.goals = shuffle(goalPool).slice(0,3).map(text=>({text,done:false}));
+    state.todayPoints = 0;
+    state.hasDrawn = true;
+    state.rankedUp = false;
+    save();
+    render();
+    $("challenge").classList.remove("hidden");
+    $("fortuneTitle").textContent = "今日の運勢：" + state.fortune[0];
+    $("fortuneMessage").textContent = state.fortune[1];
+    $("fortuneTitle").style.color = state.fortune[0] === "大吉" ? "#d69b28" : "#d9578b";
+    showToast("今日の目標が決まったよ！がんばろう 🌸");
+    $("challenge").scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+  function render() {
+    if (state.hasDrawn && state.fortune) {
+      $("challenge").classList.remove("hidden");
+      $("fortuneTitle").textContent = "今日の運勢：" + state.fortune[0];
+      $("fortuneMessage").textContent = state.fortune[1];
+      $("fortuneTitle").style.color = state.rankedUp ? "#d69b28" : "#d9578b";
+    } else {
+      $("challenge").classList.add("hidden");
+      $("fortuneTitle").textContent = "今日の運勢は…？";
+      $("fortuneMessage").textContent = "ボタンを押して、今日の運勢と3つの目標を引いてみよう！";
+      $("fortuneTitle").style.color = "#d9578b";
+    }
+    $("goalList").innerHTML = "";
+    state.goals.forEach((goal,index) => {
+      const label = document.createElement("label");
+      label.className = "goal" + (goal.done ? " done" : "");
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = !!goal.done;
+      checkbox.setAttribute("aria-label",goal.text + "を達成");
+      checkbox.addEventListener("change",()=>toggleGoal(index,checkbox.checked));
+      const text = document.createElement("span");
+      text.className = "goal-text";
+      text.textContent = goal.text;
+      const points = document.createElement("span");
+      points.className = "points";
+      points.textContent = goal.done ? "達成！ +10pt" : "+10pt";
+      label.append(checkbox,text,points);
+      $("goalList").append(label);
+    });
+    const progress = Math.min(30,state.todayPoints);
+    $("progressText").textContent = progress + " / 30 pt";
+    $("progressFill").style.width = (progress/30*100) + "%";
+    $("progressBar").setAttribute("aria-valuenow",progress);
+    $("todayPoints").textContent = state.todayPoints;
+    $("totalPoints").textContent = state.totalPoints;
+    if (state.rankedUp) {
+      $("progressMessage").textContent = "🎉 大吉達成！今日の目標を全部クリアしたよ！";
+    } else {
+      $("progressMessage").textContent = "あと " + (30-progress) + " ポイントで大吉！";
+    }
+  }
+  function toggleGoal(index, checked) {
+    if (!state.goals[index]) return;
+    if (state.goals[index].done === checked) return;
+    state.goals[index].done = checked;
+    state.todayPoints += checked ? 10 : -10;
+    state.totalPoints = Math.max(0,state.totalPoints + (checked ? 10 : -10));
+    if (state.todayPoints >= 30 && !state.rankedUp) {
+      state.todayPoints = 30;
+      state.rankedUp = true;
+      celebrate();
+      showToast("おめでとう！大吉を達成したよ！！🎉");
+    } else if (!checked && state.todayPoints < 30) {
+      state.rankedUp = false;
+    } else {
+      showToast(checked ? "10ポイントGET！✨" : "チェックを取り消したよ");
+    }
+    save();
+    render();
+  }
+  function celebrate() {
+    const symbols = ["🌸","✨","⭐","💗","🎊"];
+    for(let i=0;i<24;i++){
+      const el=document.createElement("span");
+      el.className="confetti";
+      el.textContent=symbols[Math.floor(Math.random()*symbols.length)];
+      el.style.left=Math.random()*100+"vw";
+      el.style.animationDelay=Math.random()*.8+"s";
+      el.style.animationDuration=(1.8+Math.random()*1.4)+"s";
+      document.body.appendChild(el);
+      setTimeout(()=>el.remove(),4000);
+    }
+  }
+  $("drawButton").addEventListener("click",()=>{
+    if (state.hasDrawn && state.todayPoints > 0 && !confirm("新しいおみくじを引くと、今日の目標と今日のポイントがリセットされます。続けますか？")) return;
+    draw();
+  });
+  $("resetToday").addEventListener("click",()=>{
+    if (!state.hasDrawn) { showToast("まだ今日のおみくじを引いていないよ"); return; }
+    if (!confirm("今日の目標と今日のポイントをリセットしますか？")) return;
+    state.todayPoints=0;
+    state.goals=state.goals.map(g=>({...g,done:false}));
+    state.rankedUp=false;
+    save(); render(); showToast("今日の記録をリセットしたよ");
+  });
+  $("resetAll").addEventListener("click",()=>{
+    if (!confirm("これまでのポイントも含め、すべての記録を消しますか？")) return;
+    state={totalPoints:0,todayPoints:0,goals:[],fortune:null,hasDrawn:false,rankedUp:false};
+    save(); render(); showToast("すべての記録をリセットしたよ");
+  });
+  render();
+})();
+</script>
+</body>
+</html>
